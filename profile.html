@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <title>My Profile | NOVA GRID</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--line:#263950;--text:#eef5ff;--muted:#9db0c7;--accent:#71e0c0;--blue:#7ca9ff}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#142b43 0,#07111f 55%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);padding:24px}
+    .wrap{max-width:760px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 28px}.brand{font-weight:800;letter-spacing:.16em;color:var(--accent);font-size:14px}.top a{color:var(--muted);text-decoration:none}
+    .card{background:rgba(16,30,48,.94);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,38px);box-shadow:0 24px 70px #0005}
+    .eyebrow{font-size:11px;letter-spacing:.18em;color:var(--accent);font-weight:700}.heading{font-size:clamp(28px,6vw,40px);margin:10px 0 6px}.sub{color:var(--muted);line-height:1.6;margin:0 0 26px}
+    .identity{display:flex;align-items:center;gap:16px;padding:18px;background:#0a1727;border:1px solid var(--line);border-radius:16px;margin-bottom:24px}
+    .avatar{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#1e6c68,#345aa0);font-size:24px;font-weight:800;color:white;flex:none}
+    .identity strong{display:block;font-size:18px}.identity small{display:block;color:var(--muted);overflow-wrap:anywhere;margin-top:4px}
+    label{display:block;font-size:13px;font-weight:650;margin:18px 0 8px}input,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#091626;color:var(--text);padding:14px;font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--accent)}textarea{min-height:130px;resize:vertical}
+    .hint{font-size:12px;color:var(--muted);margin-top:7px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+    button,.btn{border:0;border-radius:12px;padding:13px 18px;font:700 14px system-ui;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+    .primary{background:var(--accent);color:#06201c}.secondary{background:#1a2c43;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.55;cursor:wait}
+    #status{min-height:24px;margin-top:16px;font-size:13px;color:var(--muted)}#status.error{color:#ff9c9c}#status.ok{color:var(--accent)}
+    .hidden{display:none!important}.foot{color:var(--muted);font-size:12px;text-align:center;margin:20px 0}
+    @media(max-width:520px){body{padding:14px}.top{margin-bottom:18px}.identity{align-items:flex-start}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <nav class="top">
+      <div class="brand">NOVA GRID</div>
+      <a href="index.html">← Back to website / ওয়েবসাইটে ফিরুন</a>
+    </nav>
+
+    <section class="card" id="loadingCard">
+      <div class="eyebrow">MEMBER AREA / সদস্য এলাকা</div>
+      <h1 class="heading">Your Profile</h1>
+      <p class="sub">Checking your secure NOVA GRID account… / আপনার অ্যাকাউন্ট যাচাই করা হচ্ছে…</p>
+      <div id="loadingStatus">Please wait…</div>
+    </section>
+
+    <section class="card hidden" id="profileCard">
+      <div class="eyebrow">MEMBER AREA / সদস্য এলাকা</div>
+      <h1 class="heading">My Profile</h1>
+      <p class="sub">Manage your member information. / আপনার সদস্য-তথ্য পরিচালনা করুন।</p>
+
+      <div class="identity">
+        <div class="avatar" id="avatarInitials">NG</div>
+        <div>
+          <strong id="identityName">NOVA GRID Member</strong>
+          <small id="identityEmail"></small>
+        </div>
+      </div>
+
+      <form id="profileForm">
+        <label for="displayName">Full name / পূর্ণ নাম</label>
+        <input id="displayName" type="text" maxlength="60" autocomplete="name" required placeholder="Your name / আপনার নাম">
+
+        <label for="bio">About me / নিজের সম্পর্কে</label>
+        <textarea id="bio" maxlength="500" placeholder="Write a short introduction… / নিজের সম্পর্কে সংক্ষেপে লিখুন"></textarea>
+        <div class="hint">Maximum 500 characters / সর্বোচ্চ ৫০০ অক্ষর</div>
+
+        <div class="actions">
+          <button class="primary" id="saveButton" type="submit">Save profile / সংরক্ষণ</button>
+          <button class="secondary" id="logoutButton" type="button">Log out / লগআউট</button>
+        </div>
+      </form>
+      <div id="status" role="status" aria-live="polite"></div>
+    </section>
+    <p class="foot">NOVA GRID · Human-centered technology · Bangladesh</p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Browser-safe Supabase publishable key. Never put a service_role/secret key here.
+    const SUPABASE_URL = 'https://fwczhuiebeissryaeuyf.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_SUz1StksYHjjpdKq63UeZQ_je2c6bMy';
+
+    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const $ = (id) => document.getElementById(id);
+    let currentUser = null;
+
+    function setStatus(message, type = '') {
+      const el = $('status');
+      el.textContent = message;
+      el.className = type;
+    }
+
+    function initials(name) {
+      return (name || 'NOVA GRID').trim().split(/\s+/).slice(0, 2)
+        .map(part => part[0] || '').join('').toUpperCase() || 'NG';
+    }
+
+    function showProfile(name, email, bio) {
+      $('identityName').textContent = name || 'NOVA GRID Member';
+      $('identityEmail').textContent = email || '';
+      $('avatarInitials').textContent = initials(name);
+      $('displayName').value = name || '';
+      $('bio').value = bio || '';
+      $('loadingCard').classList.add('hidden');
+      $('profileCard').classList.remove('hidden');
+    }
+
+    async function loadProfile(user) {
+      currentUser = user;
+      $('loadingStatus').textContent = 'Loading your profile…';
+
+      const { data, error } = await client
+        .from('profiles')
+        .select('id, display_name, bio')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      let profile = data;
+      if (!profile) {
+        const fallbackName = (user.user_metadata?.display_name ||
+          user.email?.split('@')[0] || 'NOVA GRID Member').slice(0, 60);
+        const { data: created, error: insertError } = await client
+          .from('profiles')
+          .insert({ id: user.id, display_name: fallbackName, bio: '' })
+          .select('id, display_name, bio')
+          .single();
+        if (insertError) throw insertError;
+        profile = created;
+      }
+
+      showProfile(profile.display_name, user.email, profile.bio);
+    }
+
+    async function start() {
+      if (!window.supabase) {
+        $('loadingStatus').textContent = 'Supabase library could not load. Check your internet connection and reload.';
+        return;
+      }
+
+      const { data: { session }, error } = await client.auth.getSession();
+      if (error) throw error;
+
+      if (!session) {
+        $('loadingStatus').textContent = 'Please log in first. Redirecting to login…';
+        setTimeout(() => { window.location.href = 'login.html'; }, 900);
+        return;
+      }
+
+      await loadProfile(session.user);
+
+      client.auth.onAuthStateChange((_event, newSession) => {
+        if (!newSession) window.location.href = 'login.html';
+      });
+    }
+
+    $('profileForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!currentUser) return;
+
+      const display_name = $('displayName').value.trim();
+      const bio = $('bio').value.trim();
+
+      if (!display_name) {
+        setStatus('Please enter your name. / আপনার নাম লিখুন।', 'error');
+        return;
+      }
+
+      $('saveButton').disabled = true;
+      setStatus('Saving… / সংরক্ষণ হচ্ছে…');
+
+      const { error } = await client
+        .from('profiles')
+        .update({ display_name, bio, updated_at: new Date().toISOString() })
+        .eq('id', currentUser.id);
+
+      $('saveButton').disabled = false;
+
+      if (error) {
+        setStatus('Could not save: ' + error.message, 'error');
+        return;
+      }
+
+      $('identityName').textContent = display_name;
+      $('avatarInitials').textContent = initials(display_name);
+      setStatus('Profile saved successfully. / প্রোফাইল সংরক্ষিত হয়েছে।', 'ok');
+    });
+
+    $('logoutButton').addEventListener('click', async () => {
+      $('logoutButton').disabled = true;
+      const { error } = await client.auth.signOut();
+      if (error) {
+        $('logoutButton').disabled = false;
+        setStatus('Logout failed: ' + error.message, 'error');
+        return;
+      }
+      window.location.href = 'login.html';
+    });
+
+    start().catch(error => {
+      $('loadingStatus').textContent =
+        'Profile could not load: ' + (error.message || 'Unknown error') +
+        '. Check that the Supabase profiles table and permissions are configured.';
+    });
+  </script>
+</body>
+</html>
